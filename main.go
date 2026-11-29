@@ -2,23 +2,24 @@ package main
 
 import (
 	"fmt"
+	"sync"
 )
 
-// v1
+// (v1)
 type User struct { //клинт банка
 	ID      string  //айди
 	Name    string  //имя
 	Balance float64 //баланс
 }
 
-// v2
+// (v2)
 type Transaction struct { //платёжка типо?
 	FromID string  //у кого снять
 	ToID   string  //кому перевести
 	Amount float64 //сколько перевести
 }
 
-// v2
+// (v2)
 type PaymentSystem struct { //типо банк сам?
 	Users            map[string]*User //мапа с юзерами
 	TransactionQueue []Transaction    //слайс транзакций
@@ -76,6 +77,17 @@ func (u *User) Withdraw(amount float64) error {
 	return nil
 }
 
+// worker для обработки транзакций (v3)
+func (ps *PaymentSystem) Worker(ch <-chan Transaction, wg *sync.WaitGroup) {
+	defer wg.Done()
+
+	for t := range ch {
+		if err := ps.ProcessingTransactions(t); err != nil {
+			fmt.Printf("❌ Transaction error (%s -> %s, %.2f): %v\n", t.FromID, t.ToID, t.Amount, err)
+		}
+	}
+}
+
 func main() {
 
 	/*======== часть 1 ============================================================== */
@@ -128,4 +140,27 @@ func main() {
 		}
 	}
 	fmt.Println("----------- Part 2 (v2) OFF ---------------------------------------------------------------------------------------------------------------------")
+
+	/*======== часть 3 ============================================================== */
+	fmt.Println("----------- Part 3 (v3) ON ---------------------------------------------------------------------------------------------------------------------")
+
+	ch := make(chan Transaction, len(ps.TransactionQueue))
+
+	var wg sync.WaitGroup
+	workersCount := 3 // из ТЗ: должно быть три воркера
+
+	for i := 0; i < workersCount; i++ { //из ТЗ: "запустить горутинами трёх работников в цикле"
+		wg.Add(1)
+		go ps.Worker(ch, &wg)
+	}
+
+	for _, t := range ps.TransactionQueue {
+		ch <- t
+	}
+
+	close(ch)
+	wg.Wait()
+
+	fmt.Printf("Results: %+v and %+v\n", *user1, *user2)
+	fmt.Println("----------- Part 3 (v3) OFF ---------------------------------------------------------------------------------------------------------------------")
 }
