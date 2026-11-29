@@ -7,9 +7,10 @@ import (
 
 // (v1)
 type User struct { //клинт банка
-	ID      string  //айди
-	Name    string  //имя
-	Balance float64 //баланс
+	mu      sync.Mutex //фича из ТЗ часть 4 (v4)
+	ID      string     //айди
+	Name    string     //имя
+	Balance float64    //баланс
 }
 
 // (v2)
@@ -63,12 +64,16 @@ func (ps *PaymentSystem) ProcessingTransactions(t Transaction) error {
 
 // пополнение (v1)
 func (u *User) Deposit(amount float64) {
+	u.mu.Lock()         // (v4)
+	defer u.mu.Unlock() // (v4)
 	u.Balance += amount
 	fmt.Printf("💲 %s deposited funds. New balance: %.2f\n", u.Name, u.Balance)
 }
 
 // списывание (v1)
 func (u *User) Withdraw(amount float64) error {
+	u.mu.Lock()         // (v4)
+	defer u.mu.Unlock() // (v4)
 	if u.Balance < amount {
 		return fmt.Errorf("insufficient funds for %s: tried to withdraw %.2f, balance is %.2f", u.Name, amount, u.Balance)
 	}
@@ -108,7 +113,7 @@ func main() {
 	if err := user2.Withdraw(3535); err != nil {
 		fmt.Println("❌💲 Withdrawal failed:", err)
 	}
-	fmt.Printf("Results: %+v and %+v\n", *user1, *user2)
+	fmt.Printf("Results: %s (%.2f) and %s (%.2f)\n", user1.Name, user1.Balance, user2.Name, user2.Balance)
 	fmt.Println("----------- Part 1 (v1) OFF --------------------------------------------------------------------------------------------------------------------- ")
 
 	/*======== часть 2 ============================================================== */
@@ -161,6 +166,17 @@ func main() {
 	close(ch)
 	wg.Wait()
 
-	fmt.Printf("Results: %+v and %+v\n", *user1, *user2)
+	fmt.Printf("Results: %s (%.2f) and %s (%.2f)\n", user1.Name, user1.Balance, user2.Name, user2.Balance)
 	fmt.Println("----------- Part 3 (v3) OFF ---------------------------------------------------------------------------------------------------------------------")
+
+	/*======== часть 4 ============================================================== */
+	fmt.Println("----------- Part 4 (v4) ON ---------------------------------------------------------------------------------------------------------------------")
+	duck := `
+      __
+    <(o )___
+     ( ._> /
+      ` + "`----_Nothing for print_--'" + `
+`
+	fmt.Println(duck)
+	fmt.Println("----------- Part 4 (v4) ON ---------------------------------------------------------------------------------------------------------------------")
 }
