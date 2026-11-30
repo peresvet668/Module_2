@@ -62,8 +62,12 @@ func (ps *PaymentSystem) ProcessingTransactions(t Transaction) error {
 	return nil
 }
 
-// пополнение (v1)
+// пополнение (v1) + (v4 mutex)
 func (u *User) Deposit(amount float64) {
+	if amount <= 0 {
+		fmt.Printf("❌ Invalid deposit amount for %s: %.2f (must be > 0)\n", u.Name, amount) // проверка на отрицательное число
+		return
+	}
 	u.mu.Lock()         // (v4)
 	defer u.mu.Unlock() // (v4)
 	u.Balance += amount
@@ -72,6 +76,9 @@ func (u *User) Deposit(amount float64) {
 
 // списывание (v1)
 func (u *User) Withdraw(amount float64) error {
+	if amount <= 0 {
+		return fmt.Errorf("invalid withdrawal amount for %s: %.2f (must be > 0)", u.Name, amount) // проверка на отрицательное число
+	}
 	u.mu.Lock()         // (v4)
 	defer u.mu.Unlock() // (v4)
 	if u.Balance < amount {
@@ -139,11 +146,6 @@ func main() {
 		Amount: 2700,
 	})
 
-	for _, t := range ps.TransactionQueue {
-		if err := ps.ProcessingTransactions(t); err != nil {
-			fmt.Printf("Transaction error (%s -> %s, %.2f): %v\n", t.FromID, t.ToID, t.Amount, err)
-		}
-	}
 	fmt.Println("----------- Part 2 (v2) OFF ---------------------------------------------------------------------------------------------------------------------")
 
 	/*======== часть 3 ============================================================== */
