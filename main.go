@@ -64,6 +64,10 @@ func (ps *PaymentSystem) ProcessingTransactions(t Transaction) error {
 
 // пополнение (v1)
 func (u *User) Deposit(amount float64) {
+	if amount <= 0 {
+		fmt.Printf("❌ Invalid deposit amount for %s: %.2f (must be > 0)\n", u.Name, amount) // проверка на отрицтальное число
+		return
+	}
 	u.mu.Lock()         // (v4)
 	defer u.mu.Unlock() // (v4)
 	u.Balance += amount
@@ -72,6 +76,9 @@ func (u *User) Deposit(amount float64) {
 
 // списывание (v1)
 func (u *User) Withdraw(amount float64) error {
+	if amount <= 0 {
+		return fmt.Errorf("invalid withdrawal amount for %s: %.2f (must be > 0)", u.Name, amount) // проверка на отрицтальное число
+	}
 	u.mu.Lock()         // (v4)
 	defer u.mu.Unlock() // (v4)
 	if u.Balance < amount {
@@ -94,15 +101,22 @@ func (ps *PaymentSystem) Worker(ch <-chan Transaction, wg *sync.WaitGroup) {
 }
 
 func main() {
-
 	/*======== часть 1 ============================================================== */
-	fmt.Println("----------- Part 1 (v1) ON ---------------------------------------------------------------------------------------------------------------------")
+	fmt.Println("----------- Part 1 (v1) ON ----------------------------------------------------------------------------------------------------------------------")
+
 	user1 := &User{ID: "1", Name: "Sebastian", Balance: 668}
 	user2 := &User{ID: "2", Name: "Julian", Balance: 1}
+
 	fmt.Printf("Created %s; ID: %s; With balance: %.2f\n", user1.Name, user1.ID, user1.Balance)
 	fmt.Printf("Created %s; ID: %s; With balance: %.2f\n", user2.Name, user2.ID, user2.Balance)
 
 	user1.Deposit(1222)
+	user1.Deposit(-100)
+
+	if err := user1.Withdraw(-150); err != nil {
+		fmt.Println("❌💲 Withdrawal failed:", err)
+	}
+
 	if err := user1.Withdraw(1600); err != nil {
 		fmt.Println("❌💲 Withdrawal failed:", err)
 	}
@@ -110,14 +124,16 @@ func main() {
 		fmt.Println("❌💲 Withdrawal failed:", err)
 	}
 	user2.Deposit(8800)
+
 	if err := user2.Withdraw(3535); err != nil {
 		fmt.Println("❌💲 Withdrawal failed:", err)
 	}
 	fmt.Printf("Results: %s (%.2f) and %s (%.2f)\n", user1.Name, user1.Balance, user2.Name, user2.Balance)
+
 	fmt.Println("----------- Part 1 (v1) OFF --------------------------------------------------------------------------------------------------------------------- ")
 
 	/*======== часть 2 ============================================================== */
-	fmt.Println("----------- Part 2 (v2) ON ---------------------------------------------------------------------------------------------------------------------")
+	fmt.Println("----------- Part 2 (v2) ON -----------------------------------------------------------------------------------------------------------------------")
 	ps := &PaymentSystem{
 		Users: make(map[string]*User),
 	}
@@ -139,15 +155,10 @@ func main() {
 		Amount: 2700,
 	})
 
-	for _, t := range ps.TransactionQueue {
-		if err := ps.ProcessingTransactions(t); err != nil {
-			fmt.Printf("Transaction error (%s -> %s, %.2f): %v\n", t.FromID, t.ToID, t.Amount, err)
-		}
-	}
 	fmt.Println("----------- Part 2 (v2) OFF ---------------------------------------------------------------------------------------------------------------------")
 
 	/*======== часть 3 ============================================================== */
-	fmt.Println("----------- Part 3 (v3) ON ---------------------------------------------------------------------------------------------------------------------")
+	fmt.Println("----------- Part 3 (v3) ON -----------------------------------------------------------------------------------------------------------------------")
 
 	ch := make(chan Transaction, len(ps.TransactionQueue))
 
@@ -166,7 +177,7 @@ func main() {
 	close(ch)
 	wg.Wait()
 
-	fmt.Printf("Results: %s (%.2f) and %s (%.2f)\n", user1.Name, user1.Balance, user2.Name, user2.Balance)
+	fmt.Printf("Results: %+v and %+v\n", user1, user2)
 	fmt.Println("----------- Part 3 (v3) OFF ---------------------------------------------------------------------------------------------------------------------")
 
 	/*======== часть 4 ============================================================== */
