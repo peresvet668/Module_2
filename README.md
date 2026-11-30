@@ -97,7 +97,7 @@ $${\color{teal}\text{Учебный проект Модуля 2 — Конкур
    ```bash
    git clone https://github.com/peresvet668/Module_2
    cd module_2
-   git checkout v1 # или v2, v3, v4
+   git checkout master # или v1, v2, v3, v4
    ```
 
 
